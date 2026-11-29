@@ -45,7 +45,7 @@ function normalizeOffset(offset) {
 	}
 
 	const value = Number(offset);
-	if (!Number.isInteger(value) || value < 0) {
+	if (!Number.isInteger(value) || value < 0 || value > 1000) {
 		return {
 			error: 'invalid_offset',
 			message: 'Invalid offset',
