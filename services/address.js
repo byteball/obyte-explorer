@@ -17,6 +17,7 @@ const {
 } = require('./transactions');
 const getAssetUnit = require("../api/getAssetUnit");
 const checkIsAssetValid = require("../helpers/isValidAsset");
+const { isLastTransactionPage } = require('../helpers/pagination');
 
 async function getUnitsForTransactionsAddress(address, lastInputsROWID, lastOutputsROWID, filter) {
 	const strFilterAsset = filter.asset;
@@ -244,7 +245,7 @@ async function getAddressInfo(address, filter) {
 			}
 		}
 	}
-	var end = objTransactions ? Object.keys(objTransactions).length < 5 : null;
+	var end = isLastTransactionPage(objTransactions);
 	if (isFinite(constants.formulaUpgradeMci)) {
 		const rows = await db.query(
 			"SELECT aa_addresses.definition, aa_addresses.unit, aa_addresses.storage_size, aa_addresses.base_aa,\n\

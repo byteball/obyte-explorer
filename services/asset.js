@@ -16,6 +16,7 @@ const {
 const checkIsAssetValid = require('../helpers/isValidAsset');
 const checkIsAssetPresentInDb = require('../helpers/isAssetPresentInDb');
 const { getTriggerUnit } = require("./units");
+const { isLastTransactionPage } = require('../helpers/pagination');
 
 const BIGINT = 9223372036854775807;
 
@@ -136,12 +137,9 @@ async function getAssetTransactions(asset, lastInputsROWID, lastOutputsROWID) {
 			objTransactions = await getSpentOutputs(objTransactions);
 
 			return { objTransactions, newLastInputsROWID, newLastOutputsROWID, objAssetsCache, unitAssets }
-		} else {
-			return { objTransactions: null };
 		}
-	} else {
-		return { objTransactions: null };
 	}
+	return { objTransactions: null, newLastInputsROWID: 0, newLastOutputsROWID: 0 };
 }
 
 async function getAssetHolders(asset, type, offset, issuerForUnlimitedCap) {
@@ -459,7 +457,7 @@ async function getAssetData(asset) {
 
 	assetData.assetInfo = assetInfo;
 
-	assetData.end = assetData.transactionsData.objTransactions ? Object.keys(assetData.transactionsData.objTransactions).length < 5 : false;
+	assetData.end = isLastTransactionPage(assetData.transactionsData.objTransactions);
 
 	return assetData;
 }

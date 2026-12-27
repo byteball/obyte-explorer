@@ -140,10 +140,7 @@ app.get('/api/address/:address/info', asyncRoute(async (req, res) => {
 		return res.json({ notFound: true });
 	}
 
-	const params = {
-		address: req.params.address,
-		...req.query,
-	}
+	const params = { ...req.query, ...req.params };
 
 	await api.addressGateway.getAddressData(params, result => {
 		sendJsonResult(res, result);
@@ -155,10 +152,7 @@ app.get('/api/address/:address/next_page', asyncRoute(async (req, res) => {
 		return res.json({ notFound: true });
 	}
 
-	const params = {
-		address: req.params.address,
-		...req.query
-	}
+	const params = { ...req.query, ...req.params };
 
 	await api.addressGateway.loadNextPageAddressTransactions(params, result => {
 		sendJsonResult(res, result);
@@ -176,10 +170,7 @@ app.get('/api/asset/:asset/info', asyncRoute(async (req, res) => {
 }));
 
 app.get('/api/asset/:asset/next_page_transactions', asyncRoute(async (req, res) => {
-	const params = {
-		asset: req.params.asset,
-		...req.query,
-	}
+	const params = { ...req.query, ...req.params };
 
 	await api.assetGateway.loadNextPageAssetTransactions(params, result => {
 		sendJsonResult(res, result);
@@ -187,10 +178,7 @@ app.get('/api/asset/:asset/next_page_transactions', asyncRoute(async (req, res) 
 }));
 
 app.get('/api/asset/:asset/next_page_holders', asyncRoute(async (req, res) => {
-	const params = {
-		asset: req.params.asset,
-		...req.query,
-	}
+	const params = { ...req.query, ...req.params };
 
 	await api.assetGateway.loadNextPageAssetHolders(params, result => {
 		sendJsonResult(res, result);

@@ -2,6 +2,13 @@ const assetService = require('../services/asset');
 const getAssetUnit = require("../api/getAssetUnit");
 const getAssetsListByNameFromDb = require("../helpers/getAssetsListFromDb");
 const getInvalidAssetResponse = require('../helpers/getInvalidAssetResponse');
+const isValidAsset = require('../helpers/isValidAsset');
+const { isValidRowId, isValidCursor, invalidCursor, isLastTransactionPage } = require('../helpers/pagination');
+
+async function resolvePageAsset(asset) {
+	const unit = await getAssetUnit(asset) || asset;
+	return unit === 'all' || isValidAsset(unit) ? unit : null;
+}
 
 async function getAssetData(data, cb) {
 	data = data || {};
@@ -13,67 +20,34 @@ async function getAssetData(data, cb) {
 }
 
 async function loadNextPageAssetTransactions(data, cb) {
-	data = data || {};
-	if (typeof data.asset !== 'string') {
-		return cb(getInvalidAssetResponse());
-	}
+	if (!isValidCursor(data)) return cb(invalidCursor);
 
-	const assetUnit = await getAssetUnit(data.asset) || data.asset;
+	const assetUnit = await resolvePageAsset(data.asset);
+	if (!assetUnit) return cb(getInvalidAssetResponse());
+
 	const transactionsData = await assetService.getAssetTransactions(assetUnit, data.lastInputsROWID, data.lastOutputsROWID);
 
 	cb({
 		transactionsData,
-		end: transactionsData.objTransactions === null || Object.keys(transactionsData.objTransactions).length < 5,
+		end: isLastTransactionPage(transactionsData.objTransactions),
 	});
 }
 
-function normalizeHoldersType(type) {
-	if (type === 'large' || type === 'small') {
-		return { value: type };
-	}
-
-	return {
-		error: 'invalid_type',
-		message: 'Invalid holders type',
-		statusCode: 400,
-	};
-}
-
-function normalizeOffset(offset) {
-	if (offset === undefined || offset === null || offset === '') {
-		return { value: 0 };
-	}
-
-	const value = Number(offset);
-	if (!Number.isInteger(value) || value < 0 || value > 1000) {
-		return {
-			error: 'invalid_offset',
-			message: 'Invalid offset',
-			statusCode: 400,
-		};
-	}
-
-	return { value };
-}
-
 async function loadNextPageAssetHolders(data, cb) {
-	data = data || {};
-	if (typeof data.asset !== 'string') {
-		return cb(getInvalidAssetResponse());
+	const { asset, type, offset } = data || {};
+	if (type !== 'large' && type !== 'small') {
+		return cb({ error: 'invalid_type', message: 'Invalid holders type', statusCode: 400 });
 	}
 
-	const normalizedType = normalizeHoldersType(data.type);
-	if (normalizedType.error) {
-		return cb(normalizedType);
+	const start = offset === undefined || offset === null || offset === '' ? 0 : offset;
+	if (!isValidRowId(start) || start > 1000) {
+		return cb({ error: 'invalid_offset', message: 'Invalid offset', statusCode: 400 });
 	}
 
-	const normalizedOffset = normalizeOffset(data.offset);
-	if (normalizedOffset.error) {
-		return cb(normalizedOffset);
-	}
+	const assetUnit = await resolvePageAsset(asset);
+	if (!assetUnit) return cb(getInvalidAssetResponse());
 
-	const assetUnit = await getAssetUnit(data.asset) || data.asset;
-	const holders = await assetService.getAssetHolders(assetUnit, normalizedType.value, normalizedOffset.value);
+	const holders = await assetService.getAssetHolders(assetUnit, type, Number(start));
 
 	cb({
 		holders,
