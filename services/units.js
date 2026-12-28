@@ -6,6 +6,7 @@ var storage = require('ocore/storage.js');
 var async = require('async');
 var constants = require("ocore/constants.js");
 const getAssetNameAndDecimals = require('../api/getAssetNameAndDecimals');
+const isValidUnit = require('../helpers/isValidUnit');
 
 async function getLastUnits() {
 	const nodes = [];
@@ -390,6 +391,8 @@ async function checkIsAsset(unit) {
 }
 
 async function getInfoOnUnit(unit) {
+	if (!isValidUnit(unit)) return null;
+
 	return new Promise(async (resolve) => {
 		const rows = await db.query('SELECT main_chain_index,latest_included_mc_index,level,witnessed_level,is_stable,tps_fee,actual_tps_fee,burn_fee,oversize_fee FROM units WHERE unit = ?', [unit]);
 
@@ -475,7 +478,7 @@ async function getInfoOnUnit(unit) {
 
 
 async function getUnitsThatBecameStable(arrUnits) {
-	if (!Array.isArray(arrUnits) || !arrUnits.length || !arrUnits.every(unit => typeof unit === 'string')) {
+	if (!Array.isArray(arrUnits) || !arrUnits.length || !arrUnits.every(isValidUnit)) {
 		return [];
 	}
 
@@ -483,6 +486,7 @@ async function getUnitsThatBecameStable(arrUnits) {
 }
 
 async function getRowIdByUnit(unit) {
+	if (!isValidUnit(unit)) return [];
 	return db.query("SELECT ROWID FROM units WHERE unit = ? LIMIT 0,1", [unit]);
 }
 

@@ -1,26 +1,25 @@
 const addressService = require('../services/address');
 const getInvalidAssetResponse = require('../helpers/getInvalidAssetResponse');
+const { isValidAddressAnyCase } = require('ocore/validation_utils');
+const { isValidCursor, invalidCursor, isLastTransactionPage } = require('../helpers/pagination');
 
-function normalizeFilter(data) {
-	if (data.asset) {
-		if (typeof data.asset !== 'string') {
-			return getInvalidAssetResponse();
-		}
-		return { filter: { asset: data.asset } };
+function normalizeParams(data) {
+	if (!isValidAddressAnyCase(data.address)) {
+		return { error: 'invalid_address', message: 'Invalid address', statusCode: 400 };
 	}
 
-	const filter = data.filter || {};
-	if (filter.asset && typeof filter.asset !== 'string') {
+	const asset = data.asset || data.filter?.asset;
+	if (asset !== undefined && typeof asset !== 'string') {
 		return getInvalidAssetResponse();
 	}
 
-	return { filter };
+	return { filter: { asset } };
 }
 
 async function getAddressData(data, cb) {
 	data = data || {};
 
-	const normalized = normalizeFilter(data);
+	const normalized = normalizeParams(data);
 	if (normalized.error) {
 		return cb(normalized);
 	}
@@ -73,9 +72,9 @@ async function getAddressData(data, cb) {
 }
 
 async function loadNextPageAddressTransactions(data, cb) {
-	data = data || {};
+	if (!isValidCursor(data)) return cb(invalidCursor);
 
-	const normalized = normalizeFilter(data);
+	const normalized = normalizeParams(data);
 	if (normalized.error) {
 		return cb(normalized);
 	}
@@ -90,7 +89,7 @@ async function loadNextPageAddressTransactions(data, cb) {
 	cb({
 		address: data.address,
 		objTransactions: objTransactions,
-		end: objTransactions === null || Object.keys(objTransactions).length < 5,
+		end: isLastTransactionPage(objTransactions),
 		newLastInputsROWID,
 		newLastOutputsROWID,
 		unitAssets,
